@@ -1,0 +1,347 @@
+{
+  "info": {
+    "_postman_id": "8f3c21d4-5b7a-4e19-9c02-6ad41f7b3e55",
+    "name": "restful-api.dev - Objects API",
+    "description": "Coleccion para la actividad Fundamentos de Internet.\n\nAPI publica y gratuita (sin autenticacion) que expone una coleccion de objetos y soporta el ciclo CRUD completo con persistencia real.\n\nBase: https://api.restful-api.dev\nDocumentacion: https://restful-api.dev/\n\nORDEN DE EJECUCION: correr primero el POST, ya que guarda el id generado en la variable de entorno {{nuevoObjectId}}, de la cual dependen el PUT, el PATCH y el DELETE.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET",
+      "description": "Lectura de recursos. Metodo seguro e idempotente: no modifica nada en el servidor.",
+      "item": [
+        {
+          "name": "GET - Listar todos los objetos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/objects",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects"]
+            },
+            "description": "Devuelve un arreglo con todos los objetos registrados. Respuesta esperada: 200 OK."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta es un arreglo\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET - Listar objetos por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/objects?id=3&id=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects"],
+              "query": [
+                { "key": "id", "value": "3", "description": "Query param repetido para pedir varios recursos" },
+                { "key": "id", "value": "5" }
+              ]
+            },
+            "description": "Filtra la coleccion usando parametros de consulta (query params). El mismo parametro id se repite para solicitar varios objetos. Respuesta esperada: 200 OK."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve exactamente 2 objetos\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET - Detalle de un objeto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/objects/{{objectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects", "{{objectId}}"],
+              "variable": []
+            },
+            "description": "Obtiene un objeto unico identificado por un parametro de ruta (path param). A diferencia del listado, devuelve un objeto y no un arreglo. Respuesta esperada: 200 OK."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El id coincide con el solicitado\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"objectId\"));",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae name\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"name\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "POST",
+      "description": "Creacion de recursos. Metodo NO idempotente: cada ejecucion crea un objeto nuevo.",
+      "item": [
+        {
+          "name": "POST - Crear objeto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Obligatorio: indica al servidor que el cuerpo viene en formato JSON"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Monitor de signos vitales MedTrack X1\",\n  \"data\": {\n    \"marca\": \"MedTrack\",\n    \"anio\": 2026,\n    \"precio\": 1899.99,\n    \"conectividad\": \"Wi-Fi\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/objects",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects"]
+            },
+            "description": "Crea un objeto nuevo. El servidor asigna el id y agrega createdAt.\n\nNOTA: esta API responde 200 OK y no 201 Created, que es lo que pediria la convencion REST al crear un recurso.\n\nEl script de Tests guarda el id generado en la variable de entorno nuevoObjectId para que lo usen el PUT, el PATCH y el DELETE."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "",
+                  "// Guarda el id generado para encadenar las siguientes peticiones",
+                  "pm.environment.set(\"nuevoObjectId\", res.id);",
+                  "console.log(\"Objeto creado con id: \" + res.id);",
+                  "",
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae un id generado por el servidor\", function () {",
+                  "    pm.expect(res.id).to.be.a(\"string\");",
+                  "    pm.expect(res.id).to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae createdAt\", function () {",
+                  "    pm.expect(res).to.have.property(\"createdAt\");",
+                  "});",
+                  "",
+                  "pm.test(\"El name enviado se guardo correctamente\", function () {",
+                  "    pm.expect(res.name).to.eql(\"Monitor de signos vitales MedTrack X1\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "PUT / PATCH / DELETE",
+      "description": "Actualizacion y eliminacion. Estas peticiones dependen de la variable {{nuevoObjectId}} que guarda el POST, por lo que debe ejecutarse el POST primero.",
+      "item": [
+        {
+          "name": "PUT - Reemplazar objeto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Monitor de signos vitales MedTrack X2\",\n  \"data\": {\n    \"marca\": \"MedTrack\",\n    \"anio\": 2026,\n    \"precio\": 2150.00,\n    \"conectividad\": \"Wi-Fi + Bluetooth\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/objects/{{nuevoObjectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects", "{{nuevoObjectId}}"]
+            },
+            "description": "Reemplaza el objeto COMPLETO. Hay que enviar todos los campos: los que se omitan se pierden. Metodo idempotente. Respuesta esperada: 200 OK, con updatedAt en lugar de createdAt."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El objeto fue reemplazado\", function () {",
+                  "    pm.expect(pm.response.json().name).to.eql(\"Monitor de signos vitales MedTrack X2\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae updatedAt\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"updatedAt\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PATCH - Actualizar parcialmente",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Monitor MedTrack X2 (demo clinica)\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/objects/{{nuevoObjectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects", "{{nuevoObjectId}}"]
+            },
+            "description": "Modifica UNICAMENTE los campos enviados y conserva el resto intacto. Aqui solo se manda name, y el objeto data se mantiene completo. Esta es la diferencia practica frente a PUT. Respuesta esperada: 200 OK."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El name se actualizo\", function () {",
+                  "    pm.expect(res.name).to.eql(\"Monitor MedTrack X2 (demo clinica)\");",
+                  "});",
+                  "",
+                  "pm.test(\"El campo data se conservo intacto (diferencia con PUT)\", function () {",
+                  "    pm.expect(res.data).to.not.be.null;",
+                  "    pm.expect(res.data.marca).to.eql(\"MedTrack\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "DELETE - Eliminar objeto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/objects/{{nuevoObjectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects", "{{nuevoObjectId}}"]
+            },
+            "description": "Elimina el recurso identificado por la URL. No lleva cuerpo. Respuesta esperada: 200 OK con un mensaje de confirmacion en JSON."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve mensaje de confirmacion\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"message\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET - Verificar eliminacion (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/objects/{{nuevoObjectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["objects", "{{nuevoObjectId}}"]
+            },
+            "description": "Comprueba que el DELETE fue real y no solo un mensaje de cortesia. Respuesta esperada: 404 Not Found, con un cuerpo JSON que explica el error."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404 (el objeto ya no existe)\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Un error 4xx tambien trae cuerpo explicativo\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.restful-api.dev",
+      "type": "string"
+    }
+  ]
+}
